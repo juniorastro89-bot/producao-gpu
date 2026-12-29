@@ -1,0 +1,13 @@
+#!/opt/venv/voz/bin/python
+"""alinhar narracao.wav roteiro.txt saida.json
+Tempo exato de cada palavra da narracao, a partir do roteiro que ja temos (uma frase por linha)."""
+import json,sys,whisperx
+wav,txt,out=sys.argv[1:4]
+linhas=[l.strip() for l in open(txt,encoding="utf8") if l.strip()]
+audio=whisperx.load_audio(wav); dur=len(audio)/16000
+modelo,meta=whisperx.load_align_model("en","cpu")
+# o roteiro inteiro como um so trecho: o alinhador acha onde cada palavra cai
+r=whisperx.align([{"start":0.0,"end":dur,"text":" ".join(linhas)}],modelo,meta,audio,"cpu")
+p=r["word_segments"]; sem=[x["word"] for x in p if "start" not in x]
+json.dump({"duracao":dur,"palavras":p},open(out,"w",encoding="utf8"),ensure_ascii=False,indent=1)
+print(len(p),"palavras;","sem tempo:",sem or "nenhuma")

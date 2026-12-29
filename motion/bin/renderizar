@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# renderizar <pasta-do-projeto> [saida.mp4] [processos]
+# Usa a placa para desenhar e varios processos ao mesmo tempo. Mostra o tempo e a velocidade.
+set -euo pipefail
+proj="$1"; saida="$(realpath -m "${2:-$1/saida.mp4}")"; n="${3:-auto}"
+t0=$(date +%s); cd "$proj"
+hyperframes render . --browser-gpu --workers "$n" --fps 24 --quality looks --output "$saida"
+t=$(( $(date +%s)-t0 )); q=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$saida")
+echo "[producao] $q quadros em ${t}s"

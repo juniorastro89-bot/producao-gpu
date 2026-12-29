@@ -1,0 +1,8 @@
+#!/opt/venv/voz/bin/python
+"""profundidade imagem.jpg [...]  ->  imagem_d.png (claro = perto), para o efeito de camera nas pinturas"""
+import sys,pathlib
+from PIL import Image
+from transformers import pipeline
+p=pipeline("depth-estimation",model="depth-anything/Depth-Anything-V2-Small-hf",device="cpu")
+for a in map(pathlib.Path,sys.argv[1:]):
+    d=p(Image.open(a).convert("RGB"))["depth"]; d.thumbnail((960,960)); d.save(a.with_name(a.stem+"_d.png")); print(a.stem,d.size)

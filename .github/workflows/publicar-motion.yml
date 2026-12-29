@@ -1,0 +1,36 @@
+name: publicar-motion
+
+# Constroi, TESTA e so entao publica ghcr.io/<dono>/producao-gpu:motion
+# Nao mexe na imagem :latest (LTX/Wan/VoxCPM).
+on:
+  push:
+    branches: [motion]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liberar espaco em disco
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construir
+        run: docker build -f motion/Dockerfile -t ghcr.io/${{ github.repository_owner }}/producao-gpu:motion .
+      - name: Testar sem placa
+        run: docker run --rm ghcr.io/${{ github.repository_owner }}/producao-gpu:motion testar --sem-placa
+      - name: Publicar
+        run: |
+          I=ghcr.io/${{ github.repository_owner }}/producao-gpu
+          docker tag $I:motion $I:motion-${{ github.sha }}
+          docker push $I:motion && docker push $I:motion-${{ github.sha }}
+          docker images $I

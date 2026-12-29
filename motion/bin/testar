@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Confere tudo em menos de 1 minuto. "testar --sem-placa" roda no GitHub, sem GPU.
+set -uo pipefail
+falhas=0; ok(){ echo "  ok     $1"; }; ruim(){ echo "  FALHOU $1"; falhas=$((falhas+1)); }
+v(){ local n="$1"; shift; if "$@" >/tmp/t.log 2>&1; then ok "$n"; else ruim "$n"; tail -4 /tmp/t.log; fi; }
+v "HyperFrames" hyperframes --version
+v "FFmpeg" ffmpeg -version
+v "ffmpeg-skill" ffmpeg-skill --version
+v "WhisperX e transformers" /opt/venv/voz/bin/python -c "import whisperx, transformers"
+v "cinematic-skill (skia)" /opt/venv/skills/bin/python -c "import skia, numpy, PIL"
+v "rea-video" /opt/venv/skills/bin/rea-video --help
+v "OpenMontage (python)" /opt/repos/OpenMontage/.venv/bin/python -c "import yaml, pydantic, fastapi"
+v "Remotion" test -d /opt/repos/OpenMontage/remotion-composer/node_modules/remotion
+if [ -x /opt/raea/bin/raea ]; then v "raea (teste)" /opt/raea/bin/raea --version; else echo "  --     raea nao instalado (opcional)"; fi
+modo=--browser-gpu
+if [ "${1:-}" = "--sem-placa" ]; then modo=--no-browser-gpu
+else
+  v "Placa NVIDIA" nvidia-smi
+  r=$(chrome-headless-shell --no-sandbox --use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist --dump-dom file:///opt/producao/teste/webgl.html 2>/dev/null | grep -o 'PLACA:[^<]*')
+  case "$r" in *NVIDIA*) ok "Chrome desenhando na placa ($r)";; *) ruim "Chrome sem a placa: ${r:-sem resposta}"; modo=--no-browser-gpu;; esac
+  v "Video H.264 pela placa" ffmpeg -v error -f lavfi -i testsrc2=s=1920x1080:d=1 -c:v h264_nvenc -f null -
+fi
+rm -rf /tmp/mini && cp -r /opt/producao/teste/mini /tmp/mini
+v "Render de 1 segundo" bash -c "cd /tmp/mini && hyperframes render . $modo --workers 1 --fps 24 --quiet --output /tmp/mini/o.mp4 && test \$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 /tmp/mini/o.mp4) -eq 24"
+echo "[producao] $falhas falha(s)"; exit $((falhas>0))

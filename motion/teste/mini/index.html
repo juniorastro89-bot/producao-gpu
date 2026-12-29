@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>mini</title><script src="assets/gsap.min.js"></script>
+<style>html,body{margin:0;background:#0B0E11}#root{position:relative;width:1920px;height:1080px;overflow:hidden}canvas{position:absolute;inset:0}</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="1920" data-height="1080">
+<canvas id="gl" width="1920" height="1080"></canvas></div>
+<script>
+const g=document.getElementById("gl").getContext("webgl2",{preserveDrawingBuffer:true});
+const s=(t,c)=>{const o=g.createShader(t);g.shaderSource(o,c);g.compileShader(o);return o},p=g.createProgram();
+g.attachShader(p,s(g.VERTEX_SHADER,"#version 300 es\nvoid main(){vec2 v=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(v,0,1);}"));
+g.attachShader(p,s(g.FRAGMENT_SHADER,"#version 300 es\nprecision highp float;uniform float t;out vec4 o;void main(){vec2 u=gl_FragCoord.xy/1080.;o=vec4(.5+.5*sin(u.x*9.+t*6.),u.y,.3,1);}"));
+g.linkProgram(p);g.useProgram(p);const u=g.getUniformLocation(p,"t"),st={t:0},draw=()=>{g.uniform1f(u,st.t);g.drawArrays(g.TRIANGLES,0,3)};draw();
+const tl=gsap.timeline({paused:true});tl.to(st,{t:1,duration:1,ease:"none",onUpdate:draw});window.__timelines=window.__timelines||{};window.__timelines["main"]=tl;
+</script></body></html>

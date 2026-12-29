@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Liga o acesso por chave SSH (RunPod envia PUBLIC_KEY) e mantem a maquina de pe. Senha fica desligada.
+set -uo pipefail
+if [ -n "${PUBLIC_KEY:-}" ]; then
+  install -d -m 700 /root/.ssh; printf '%s\n' "$PUBLIC_KEY" >> /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys
+  ssh-keygen -A >/dev/null
+  /usr/sbin/sshd -o PasswordAuthentication=no -o PermitRootLogin=prohibit-password || echo "[producao] AVISO: SSH nao subiu"
+fi
+testar || echo "[producao] AVISO: algum teste falhou, veja acima"
+exec sleep infinity
